@@ -51,7 +51,6 @@ Privacy: No PII is persisted from successful responses. Operational metadata onl
 - `POST /mex/social-security/v1/imss-employment-status-async` — Current employment status, result delivered to your webhook
 - `POST /mex/social-security/v1/imss-contribution-weeks` — IMSS contribution weeks certificate (official PDF + employment history), result delivered to your webhook
 - `POST /mex/social-security/v1/imss-contribution-weeks-results` — Fetch a contribution weeks result (24-hour fallback)
-- `POST /mex/social-security/v1/issste-records` — ISSSTE record of a government worker
 
 ### Tax (SAT)
 - `POST /mex/fiscal/v1/rfc-validations` — Validate RFC structure and status
