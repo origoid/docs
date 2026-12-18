@@ -1041,6 +1041,18 @@ Cómo leer `data` (`SUCCESS` e `INACTIVE_EMPLOYMENT`):
 
 `IMSS_REPORT_UNAVAILABLE` e `IMSS_RECORD_ERROR` son propios de ese registro mientras el servicio funciona; no se cobran y la misma CURP se puede enviar de nuevo otro día.
 
+#### Respaldo de Contribution Weeks
+
+Si tu webhook no pudo recibir un resultado de Contribution Weeks, consúltalo durante 24 horas con [Contribution Weeks Result](/es/api-reference/social-security/contribution-weeks-result) (gratis), enviando el `transactionId`:
+
+```json
+{
+  "transactionId": "975cf12f-f270-51cc-9037-d710134940c9"
+}
+```
+
+Responde `RESULT_FOUND` (con el envelope original del resultado dentro de `data`), `RESULT_PENDING` o `RESULT_EXPIRED`. Úsalo solo como respaldo: el resultado siempre se envía a tu webhook.
+
 ### Rights Validity Certificate
 
 Cómo leer `data` (`SUCCESS`, `PENSIONER` e `INACTIVE`):
@@ -1580,15 +1592,3 @@ Cómo leer `data` (`SUCCESS`, `PENSIONER` e `INACTIVE`):
 
 </Accordion>
 </AccordionGroup>
-
-## Respaldo de Contribution Weeks
-
-Si tu webhook no pudo recibir un resultado de Contribution Weeks, consúltalo durante 24 horas con [Contribution Weeks Result](/es/api-reference/social-security/contribution-weeks-result) (gratis), enviando el `transactionId`:
-
-```json
-{
-  "transactionId": "975cf12f-f270-51cc-9037-d710134940c9"
-}
-```
-
-Responde `RESULT_FOUND` (con el envelope original del resultado dentro de `data`), `RESULT_PENDING` o `RESULT_EXPIRED`. Úsalo solo como respaldo: el resultado siempre se envía a tu webhook.
