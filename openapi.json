@@ -3581,6 +3581,251 @@
         ]
       }
     },
+    "/mex/social-security/v1/imss-rights-validities": {
+      "post": {
+        "tags": [
+          "Social Security"
+        ],
+        "summary": "Rights Validity Certificate",
+        "description": "**Credits:** 2 per resolved request — charged when the result resolves; the `ACCEPTED` acknowledgement is free.\n\nRetrieves a person's official IMSS **Certificate of Rights Validity** (*Constancia de Vigencia de Derechos*) from their CURP: the official PDF issued by IMSS and its data parsed into JSON, including the status reported by IMSS, whether the person is entitled to medical service, the last registered employer, the assigned clinic and the registered beneficiaries. No phone number is required.\n\n`nss` is optional: when you send it and it does not belong to the CURP, the result is `MISMATCH_CURP_NSS`.\n\n**Immediate response:** `ACCEPTED` with the `transactionId`, or `INVALID_REQUEST` if the request is not valid.\n\n**Result:** delivered to your webhook. Every result type, with its example, and how to read `data`, are in the [Webhooks guide](../../webhooks#rights-validity-certificate).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "curp",
+                  "webhook"
+                ],
+                "properties": {
+                  "curp": {
+                    "type": "string",
+                    "description": "18-character CURP.",
+                    "example": "RACS900514MJCMSF00"
+                  },
+                  "nss": {
+                    "type": "string",
+                    "pattern": "^\\d{11}$",
+                    "description": "Optional 11-digit NSS. If it does not belong to the CURP, the result is `MISMATCH_CURP_NSS`.",
+                    "example": "75089012340"
+                  },
+                  "webhook": {
+                    "type": "object",
+                    "description": "Where the result of an asynchronous request is delivered (HTTP POST with a JSON body).",
+                    "required": [
+                      "url"
+                    ],
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "Public http or https URL that receives the result.",
+                        "example": "https://your-domain.com/hooks/origoid"
+                      },
+                      "headers": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "description": "Optional header names and values added to the webhook request (e.g. your own authorization token).",
+                        "example": {
+                          "Authorization": "Bearer YOUR_WEBHOOK_TOKEN"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Immediate response (Strict Envelope Pattern). The result is delivered to your webhook.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Accepted": {
+                    "summary": "Accepted",
+                    "value": {
+                      "status": "OK",
+                      "type": "ACCEPTED",
+                      "message": "Request accepted, result will be sent to the webhook",
+                      "data": null,
+                      "transactionId": "d4c472d8-50ec-5eba-8675-847e433b876f",
+                      "processedAt": "2026-12-18T10:04:00-06:00",
+                      "billable": false
+                    }
+                  },
+                  "Validation Error": {
+                    "summary": "Validation Error",
+                    "value": {
+                      "status": "ERROR",
+                      "type": "INVALID_REQUEST",
+                      "message": "Validation failed",
+                      "data": null,
+                      "errors": [
+                        {
+                          "field": "curp",
+                          "code": "INVALID_FORMAT",
+                          "message": "curp is not a valid CURP"
+                        },
+                        {
+                          "field": "nss",
+                          "code": "INVALID_FORMAT",
+                          "message": "Invalid NSS format (must be 11 digits)"
+                        },
+                        {
+                          "field": "webhook",
+                          "code": "MISSING_REQUIRED_FIELD",
+                          "message": "must have required property 'webhook'"
+                        }
+                      ],
+                      "transactionId": "fcd5d4ce-e704-5760-94ac-dc09d7193e0c",
+                      "processedAt": "2026-12-18T10:04:00-06:00",
+                      "billable": false
+                    }
+                  },
+                  "Service Unavailable": {
+                    "summary": "Service Unavailable",
+                    "value": {
+                      "status": "ERROR",
+                      "type": "SERVICE_UNAVAILABLE",
+                      "message": "IMSS service is currently unavailable",
+                      "data": null,
+                      "transactionId": "53a4e496-c610-5860-bbb1-7927a9034ac7",
+                      "processedAt": "2026-12-18T10:04:00-06:00",
+                      "billable": false
+                    }
+                  },
+                  "Internal Error": {
+                    "summary": "Internal Error",
+                    "value": {
+                      "status": "ERROR",
+                      "type": "INTERNAL_ERROR",
+                      "message": "Unexpected internal error",
+                      "data": null,
+                      "transactionId": "232f85f8-49d6-57e8-9889-169d5b84a394",
+                      "processedAt": "2026-12-18T10:04:00-06:00",
+                      "billable": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Unauthorized": {
+                    "summary": "Unauthorized",
+                    "value": {
+                      "status": "ERROR",
+                      "type": "UNAUTHORIZED",
+                      "message": "Invalid credentials",
+                      "data": null,
+                      "transactionId": "59fb42cf-eefe-5d30-81e5-d3da4b9fe954",
+                      "processedAt": "2026-05-21T10:00:00-06:00",
+                      "billable": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests — endpoint rate limit exceeded.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying."
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Total requests allowed in the current window (per minute, per endpoint, per user/plan)."
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Requests remaining in the current window."
+              },
+              "X-RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix timestamp (seconds) when the rate limit window resets."
+              }
+            },
+            "content": {
+              "application/json": {
+                "examples": {
+                  "Rate Limit": {
+                    "summary": "Rate Limit Exceeded",
+                    "value": {
+                      "status": "ERROR",
+                      "type": "RATE_LIMIT_EXCEEDED",
+                      "message": "API rate limit exceeded for this endpoint. Retry after the duration specified in the Retry-After header.",
+                      "data": null,
+                      "transactionId": "ca0ea915-81f1-5fa9-8813-0a596b0158cd",
+                      "processedAt": "2026-04-26T10:00:00-06:00",
+                      "billable": false
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "createImssRightsValidity",
+        "x-codeSamples": [
+          {
+            "lang": "cURL",
+            "source": "curl -X POST https://api.origoid.com/mex/social-security/v1/imss-rights-validities \\\n  -H \"x-api-key: YOUR_API_KEY\" \\\n  -H \"content-type: application/json\" \\\n  -d '{\"curp\": \"RACS900514MJCMSF00\", \"webhook\": {\"url\": \"https://your-domain.com/hooks/origoid\", \"headers\": {\"Authorization\": \"Bearer YOUR_WEBHOOK_TOKEN\"}}}'"
+          },
+          {
+            "lang": "JavaScript",
+            "source": "const response = await fetch(\"https://api.origoid.com/mex/social-security/v1/imss-rights-validities\", {\n  method: \"POST\",\n  headers: {\n    \"x-api-key\": process.env.ORIGOID_API_KEY,\n    \"content-type\": \"application/json\",\n  },\n  body: JSON.stringify({\n    \"curp\": \"RACS900514MJCMSF00\",\n    \"webhook\": {\n      \"url\": \"https://your-domain.com/hooks/origoid\",\n      \"headers\": {\n        \"Authorization\": \"Bearer YOUR_WEBHOOK_TOKEN\"\n      }\n    }\n  }),\n});\n\nif (!response.ok) {\n  throw new Error(`HTTP ${response.status}`);\n}\n\nconst result = await response.json();\nconsole.log(result);"
+          },
+          {
+            "lang": "Python",
+            "source": "import os\nimport requests\n\nresponse = requests.post(\n    \"https://api.origoid.com/mex/social-security/v1/imss-rights-validities\",\n    headers={\n        \"x-api-key\": os.environ[\"ORIGOID_API_KEY\"],\n        \"content-type\": \"application/json\",\n    },\n    json={\n        \"curp\": \"RACS900514MJCMSF00\",\n        \"webhook\": {\n            \"url\": \"https://your-domain.com/hooks/origoid\",\n            \"headers\": {\n                \"Authorization\": \"Bearer YOUR_WEBHOOK_TOKEN\"\n            }\n        }\n    },\n    timeout=30,\n)\nresponse.raise_for_status()\nresult = response.json()\nprint(result)"
+          },
+          {
+            "lang": "Java",
+            "source": "import java.net.URI;\nimport java.net.http.HttpClient;\nimport java.net.http.HttpRequest;\nimport java.net.http.HttpResponse;\nimport java.time.Duration;\n\npublic class Example {\n    public static void main(String[] args) throws Exception {\n        String payload = \"{\\\"curp\\\": \\\"RACS900514MJCMSF00\\\", \\\"webhook\\\": {\\\"url\\\": \\\"https://your-domain.com/hooks/origoid\\\", \\\"headers\\\": {\\\"Authorization\\\": \\\"Bearer YOUR_WEBHOOK_TOKEN\\\"}}}\";\n\n        HttpClient client = HttpClient.newBuilder()\n            .connectTimeout(Duration.ofSeconds(10))\n            .build();\n\n        HttpRequest request = HttpRequest.newBuilder()\n            .uri(URI.create(\"https://api.origoid.com/mex/social-security/v1/imss-rights-validities\"))\n            .header(\"x-api-key\", System.getenv(\"ORIGOID_API_KEY\"))\n            .header(\"content-type\", \"application/json\")\n            .timeout(Duration.ofSeconds(30))\n            .POST(HttpRequest.BodyPublishers.ofString(payload))\n            .build();\n\n        HttpResponse<String> response = client.send(\n            request, HttpResponse.BodyHandlers.ofString()\n        );\n\n        System.out.println(response.statusCode());\n        System.out.println(response.body());\n    }\n}"
+          },
+          {
+            "lang": "PHP",
+            "source": "<?php\n$payload = '{\"curp\": \"RACS900514MJCMSF00\", \"webhook\": {\"url\": \"https://your-domain.com/hooks/origoid\", \"headers\": {\"Authorization\": \"Bearer YOUR_WEBHOOK_TOKEN\"}}}';\n\n$ch = curl_init('https://api.origoid.com/mex/social-security/v1/imss-rights-validities');\ncurl_setopt_array($ch, [\n    CURLOPT_POST => true,\n    CURLOPT_POSTFIELDS => $payload,\n    CURLOPT_RETURNTRANSFER => true,\n    CURLOPT_TIMEOUT => 30,\n    CURLOPT_HTTPHEADER => [\n        'x-api-key: ' . getenv('ORIGOID_API_KEY'),\n        'content-type: application/json',\n    ],\n]);\n\n$response = curl_exec($ch);\n$status = curl_getinfo($ch, CURLINFO_HTTP_CODE);\ncurl_close($ch);\n\nif ($status >= 400) {\n    throw new Exception(\"HTTP $status\");\n}\n\n$result = json_decode($response, true);\nprint_r($result);"
+          },
+          {
+            "lang": "Go",
+            "source": "package main\n\nimport (\n\t\"bytes\"\n\t\"encoding/json\"\n\t\"fmt\"\n\t\"log\"\n\t\"net/http\"\n\t\"os\"\n\t\"time\"\n)\n\nfunc main() {\n\tpayload := []byte(`{\"curp\": \"RACS900514MJCMSF00\", \"webhook\": {\"url\": \"https://your-domain.com/hooks/origoid\", \"headers\": {\"Authorization\": \"Bearer YOUR_WEBHOOK_TOKEN\"}}}`)\n\treq, err := http.NewRequest(\"POST\", \"https://api.origoid.com/mex/social-security/v1/imss-rights-validities\", bytes.NewBuffer(payload))\n\tif err != nil { log.Fatal(err) }\n\treq.Header.Set(\"x-api-key\", os.Getenv(\"ORIGOID_API_KEY\"))\n\treq.Header.Set(\"content-type\", \"application/json\")\n\n\tclient := &http.Client{Timeout: 30 * time.Second}\n\tresp, err := client.Do(req)\n\tif err != nil { log.Fatal(err) }\n\tdefer resp.Body.Close()\n\n\tvar result map[string]any\n\tif err := json.NewDecoder(resp.Body).Decode(&result); err != nil {\n\t\tlog.Fatal(err)\n\t}\n\tfmt.Println(result)\n}"
+          },
+          {
+            "lang": "C#",
+            "source": "using System;\nusing System.Net.Http;\nusing System.Text;\nusing System.Threading.Tasks;\n\nclass Program\n{\n    static async Task Main()\n    {\n        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };\n        client.DefaultRequestHeaders.Add(\"x-api-key\",\n            Environment.GetEnvironmentVariable(\"ORIGOID_API_KEY\"));\n\n        var payload = \"{\\\"curp\\\": \\\"RACS900514MJCMSF00\\\", \\\"webhook\\\": {\\\"url\\\": \\\"https://your-domain.com/hooks/origoid\\\", \\\"headers\\\": {\\\"Authorization\\\": \\\"Bearer YOUR_WEBHOOK_TOKEN\\\"}}}\";\n        var content = new StringContent(payload, Encoding.UTF8, \"application/json\");\n\n        var response = await client.PostAsync(\"https://api.origoid.com/mex/social-security/v1/imss-rights-validities\", content);\n        response.EnsureSuccessStatusCode();\n\n        var body = await response.Content.ReadAsStringAsync();\n        Console.WriteLine(body);\n    }\n}"
+          }
+        ]
+      }
+    },
     "/mex/id/v1/voter-list-validations": {
       "post": {
         "tags": [

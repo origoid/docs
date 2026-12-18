@@ -10,6 +10,7 @@ Some IMSS queries take longer than a client should wait on an open HTTP request,
 | [Get NSS (Async)](/en/api-reference/social-security/get-nss-async) | 2 | Delivered to your webhook |
 | [Employment Status (Async)](/en/api-reference/social-security/employment-status-async) | 2 | Delivered to your webhook |
 | [Contribution Weeks](/en/api-reference/social-security/contribution-weeks) | 3 | Delivered to your webhook, with a 24-hour fallback |
+| [Rights Validity Certificate](/en/api-reference/social-security/rights-validity-certificate) | 2 | Delivered to your webhook |
 
 ## How it works
 
@@ -1039,6 +1040,546 @@ How to read `data` (`SUCCESS` and `INACTIVE_EMPLOYMENT`):
 </AccordionGroup>
 
 `IMSS_REPORT_UNAVAILABLE` and `IMSS_RECORD_ERROR` are specific to that record while the service is working; they are not charged and the same CURP can be submitted again on a later day.
+
+### Rights Validity Certificate
+
+How to read `data` (`SUCCESS`, `PENSIONER` and `INACTIVE`):
+
+- Everything comes from the official IMSS certificate. `files[0]` is that PDF in base64 (shortened in the examples).
+- To know whether the person is employed, use `affiliation.employmentStatus`: `EMPLOYED`, `VOLUNTARY` (pays IMSS voluntarily, no employer), `RIGHTS_CONSERVED` (no longer employed, keeps rights for a period), `NOT_EMPLOYED`, `PENSIONER` or `UNKNOWN` (the certificate is not conclusive). OrigoID derives it from the certificate.
+- `employmentInformation` is the last employer registered at IMSS. It can be present even if the person no longer works there.
+- `affiliation.imssStatus` is the status exactly as printed by IMSS: `VIGENTE`, `CONSERVACIÓN DE DERECHOS`, `PENSIONADO`, `BAJA` or `NO VIGENTE`. `affiliationStatus` summarizes it as `ACTIVO` or `INACTIVO`.
+- `affiliation.statusStartDate` is the date IMSS prints next to the status. With `VIGENTE` it is **not** the hire date.
+- `beneficiaries` lists the registered beneficiaries: `[]` when IMSS reports none, `null` when that section could not be read (check the PDF). IMSS does not print their CURP or NSS. It may include minors, so handle their data accordingly.
+- Values that do not apply are `null`.
+
+<AccordionGroup>
+<Accordion title="SUCCESS" description="Active affiliation found">
+
+```json
+{
+  "status": "OK",
+  "type": "SUCCESS",
+  "message": "Active affiliation found",
+  "data": {
+    "nss": "75089012340",
+    "personalInfo": {
+      "curp": "RACS900514MJCMSF00",
+      "fullName": "SOFIA ALEJANDRA RAMIREZ CASTILLO",
+      "givenNames": "SOFIA ALEJANDRA",
+      "firstSurname": "RAMIREZ",
+      "secondSurname": "CASTILLO",
+      "gender": "M",
+      "dateOfBirth": "1990-05-14",
+      "birthState": "JALISCO"
+    },
+    "affiliation": {
+      "beneficiaryType": "TRABAJADOR",
+      "affiliationStatus": "ACTIVO",
+      "imssStatus": "VIGENTE",
+      "employmentStatus": "EMPLOYED",
+      "statusStartDate": "2026-11-01",
+      "medicalServiceRights": true
+    },
+    "employmentInformation": [
+      {
+        "employerRegistration": "C7654321",
+        "modality": "10",
+        "employerName": "SERVICIOS INTEGRALES DEL EJEMPLO SA DE CV"
+      }
+    ],
+    "clinic": {
+      "code": "003",
+      "type": "UMF",
+      "name": "UMF 003 GUADALAJARA",
+      "office": "CONSULTORIO 5",
+      "shift": "MATUTINO",
+      "medicalAddendum": "1F1990OR",
+      "imssDelegation": "JALISCO"
+    },
+    "beneficiaries": [
+      {
+        "relationship": "CONCUBINA(RIO)",
+        "givenNames": "LUIS FERNANDO",
+        "firstSurname": "HERRERA",
+        "secondSurname": "MORALES",
+        "gender": "H",
+        "dateOfBirth": "1988-07-21",
+        "medicalServiceRights": true,
+        "clinic": {
+          "code": "003",
+          "type": "UMF",
+          "name": "UMF 003 GUADALAJARA",
+          "office": "CONSULTORIO 5",
+          "shift": "MATUTINO",
+          "medicalAddendum": "2M1988OR",
+          "imssDelegation": "JALISCO"
+        }
+      },
+      {
+        "relationship": "HIJOS",
+        "givenNames": "MATEO",
+        "firstSurname": "HERRERA",
+        "secondSurname": "RAMIREZ",
+        "gender": "H",
+        "dateOfBirth": "2016-03-09",
+        "medicalServiceRights": true,
+        "clinic": {
+          "code": "003",
+          "type": "UMF",
+          "name": "UMF 003 GUADALAJARA",
+          "office": "CONSULTORIO 5",
+          "shift": "MATUTINO",
+          "medicalAddendum": "3M2016OR",
+          "imssDelegation": "JALISCO"
+        }
+      }
+    ],
+    "reportDetails": {
+      "source": "IMSS",
+      "documentType": "CONSTANCIA DE VIGENCIA DE DERECHOS",
+      "folio": "17970000000001780000001",
+      "issueDate": "2026-12-17"
+    },
+    "files": [
+      {
+        "kind": "document",
+        "contentType": "application/pdf",
+        "sizeBytes": 135810,
+        "content": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoK..."
+      }
+    ]
+  },
+  "transactionId": "d9cd6910-d47d-5bf6-ae7e-e0467bcbf1f5",
+  "processedAt": "2026-12-18T10:04:00-06:00",
+  "billable": true
+}
+```
+
+</Accordion>
+<Accordion title="SUCCESS (voluntary contributions)" description="Active affiliation found">
+
+```json
+{
+  "status": "OK",
+  "type": "SUCCESS",
+  "message": "Active affiliation found",
+  "data": {
+    "nss": "75089012340",
+    "personalInfo": {
+      "curp": "RACS900514MJCMSF00",
+      "fullName": "SOFIA ALEJANDRA RAMIREZ CASTILLO",
+      "givenNames": "SOFIA ALEJANDRA",
+      "firstSurname": "RAMIREZ",
+      "secondSurname": "CASTILLO",
+      "gender": "M",
+      "dateOfBirth": "1990-05-14",
+      "birthState": "JALISCO"
+    },
+    "affiliation": {
+      "beneficiaryType": null,
+      "affiliationStatus": "ACTIVO",
+      "imssStatus": "VIGENTE",
+      "employmentStatus": "VOLUNTARY",
+      "statusStartDate": "2024-06-01",
+      "medicalServiceRights": false
+    },
+    "employmentInformation": [
+      {
+        "employerRegistration": "D1234567",
+        "modality": "40",
+        "employerName": "CONTINUACION VOLUNTARIA EN EL REGIMEN OBLIGATORIO"
+      }
+    ],
+    "clinic": {
+      "code": "003",
+      "type": "UMF",
+      "name": "UMF 003 GUADALAJARA",
+      "office": "CONSULTORIO 5",
+      "shift": "MATUTINO",
+      "medicalAddendum": "1F1990OR",
+      "imssDelegation": "JALISCO"
+    },
+    "beneficiaries": [
+      {
+        "relationship": "CONCUBINA(RIO)",
+        "givenNames": "LUIS FERNANDO",
+        "firstSurname": "HERRERA",
+        "secondSurname": "MORALES",
+        "gender": "H",
+        "dateOfBirth": "1988-07-21",
+        "medicalServiceRights": true,
+        "clinic": {
+          "code": "003",
+          "type": "UMF",
+          "name": "UMF 003 GUADALAJARA",
+          "office": "CONSULTORIO 5",
+          "shift": "MATUTINO",
+          "medicalAddendum": "2M1988OR",
+          "imssDelegation": "JALISCO"
+        }
+      },
+      {
+        "relationship": "HIJOS",
+        "givenNames": "MATEO",
+        "firstSurname": "HERRERA",
+        "secondSurname": "RAMIREZ",
+        "gender": "H",
+        "dateOfBirth": "2016-03-09",
+        "medicalServiceRights": true,
+        "clinic": {
+          "code": "003",
+          "type": "UMF",
+          "name": "UMF 003 GUADALAJARA",
+          "office": "CONSULTORIO 5",
+          "shift": "MATUTINO",
+          "medicalAddendum": "3M2016OR",
+          "imssDelegation": "JALISCO"
+        }
+      }
+    ],
+    "reportDetails": {
+      "source": "IMSS",
+      "documentType": "CONSTANCIA DE VIGENCIA DE DERECHOS",
+      "folio": "17970000000001780000001",
+      "issueDate": "2026-12-17"
+    },
+    "files": [
+      {
+        "kind": "document",
+        "contentType": "application/pdf",
+        "sizeBytes": 135810,
+        "content": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoK..."
+      }
+    ]
+  },
+  "transactionId": "3e881e21-0d77-511e-a69c-93830409d9e5",
+  "processedAt": "2026-12-18T10:04:00-06:00",
+  "billable": true
+}
+```
+
+</Accordion>
+<Accordion title="SUCCESS (rights conserved)" description="Active affiliation found">
+
+```json
+{
+  "status": "OK",
+  "type": "SUCCESS",
+  "message": "Active affiliation found",
+  "data": {
+    "nss": "75089012340",
+    "personalInfo": {
+      "curp": "RACS900514MJCMSF00",
+      "fullName": "SOFIA ALEJANDRA RAMIREZ CASTILLO",
+      "givenNames": "SOFIA ALEJANDRA",
+      "firstSurname": "RAMIREZ",
+      "secondSurname": "CASTILLO",
+      "gender": "M",
+      "dateOfBirth": "1990-05-14",
+      "birthState": "JALISCO"
+    },
+    "affiliation": {
+      "beneficiaryType": null,
+      "affiliationStatus": "ACTIVO",
+      "imssStatus": "CONSERVACIÓN DE DERECHOS",
+      "employmentStatus": "RIGHTS_CONSERVED",
+      "statusStartDate": "2026-11-20",
+      "medicalServiceRights": true
+    },
+    "employmentInformation": [
+      {
+        "employerRegistration": "E2345678",
+        "modality": "10",
+        "employerName": "COMERCIALIZADORA EJEMPLO SA DE CV"
+      }
+    ],
+    "clinic": {
+      "code": "003",
+      "type": "UMF",
+      "name": "UMF 003 GUADALAJARA",
+      "office": "CONSULTORIO 5",
+      "shift": "MATUTINO",
+      "medicalAddendum": "1F1990OR",
+      "imssDelegation": "JALISCO"
+    },
+    "beneficiaries": [
+      {
+        "relationship": "CONCUBINA(RIO)",
+        "givenNames": "LUIS FERNANDO",
+        "firstSurname": "HERRERA",
+        "secondSurname": "MORALES",
+        "gender": "H",
+        "dateOfBirth": "1988-07-21",
+        "medicalServiceRights": true,
+        "clinic": {
+          "code": "003",
+          "type": "UMF",
+          "name": "UMF 003 GUADALAJARA",
+          "office": "CONSULTORIO 5",
+          "shift": "MATUTINO",
+          "medicalAddendum": "2M1988OR",
+          "imssDelegation": "JALISCO"
+        }
+      },
+      {
+        "relationship": "HIJOS",
+        "givenNames": "MATEO",
+        "firstSurname": "HERRERA",
+        "secondSurname": "RAMIREZ",
+        "gender": "H",
+        "dateOfBirth": "2016-03-09",
+        "medicalServiceRights": true,
+        "clinic": {
+          "code": "003",
+          "type": "UMF",
+          "name": "UMF 003 GUADALAJARA",
+          "office": "CONSULTORIO 5",
+          "shift": "MATUTINO",
+          "medicalAddendum": "3M2016OR",
+          "imssDelegation": "JALISCO"
+        }
+      }
+    ],
+    "reportDetails": {
+      "source": "IMSS",
+      "documentType": "CONSTANCIA DE VIGENCIA DE DERECHOS",
+      "folio": "17970000000001780000001",
+      "issueDate": "2026-12-17"
+    },
+    "files": [
+      {
+        "kind": "document",
+        "contentType": "application/pdf",
+        "sizeBytes": 135810,
+        "content": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoK..."
+      }
+    ]
+  },
+  "transactionId": "df5c4fca-181c-5e48-b278-fa02a2f681d7",
+  "processedAt": "2026-12-18T10:04:00-06:00",
+  "billable": true
+}
+```
+
+</Accordion>
+<Accordion title="PENSIONER" description="Pensioner found">
+
+```json
+{
+  "status": "OK",
+  "type": "PENSIONER",
+  "message": "Pensioner found",
+  "data": {
+    "nss": "65735512348",
+    "personalInfo": {
+      "curp": "AUFE550730HVZGNR09",
+      "fullName": "ERNESTO AGUILAR FUENTES",
+      "givenNames": "ERNESTO",
+      "firstSurname": "AGUILAR",
+      "secondSurname": "FUENTES",
+      "gender": "H",
+      "dateOfBirth": "1955-07-30",
+      "birthState": "VERACRUZ DE IGNACIO DE LA LLAVE"
+    },
+    "affiliation": {
+      "beneficiaryType": "PENSIONISTA",
+      "affiliationStatus": "ACTIVO",
+      "imssStatus": "PENSIONADO",
+      "employmentStatus": "PENSIONER",
+      "statusStartDate": null,
+      "medicalServiceRights": true
+    },
+    "employmentInformation": [],
+    "clinic": {
+      "code": "061",
+      "type": "UMF",
+      "name": "UMF 061 VERACRUZ",
+      "office": "CONSULTORIO 2",
+      "shift": "MATUTINO",
+      "medicalAddendum": "5M1955PE",
+      "imssDelegation": "VERACRUZ NORTE"
+    },
+    "beneficiaries": [],
+    "reportDetails": {
+      "source": "IMSS",
+      "documentType": "CONSTANCIA DE VIGENCIA DE DERECHOS",
+      "folio": "17970000000001780000004",
+      "issueDate": "2026-12-17"
+    },
+    "files": [
+      {
+        "kind": "document",
+        "contentType": "application/pdf",
+        "sizeBytes": 134471,
+        "content": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoK..."
+      }
+    ]
+  },
+  "transactionId": "0670fa09-cec5-59dd-9f98-5eb05b1803f9",
+  "processedAt": "2026-12-18T10:04:00-06:00",
+  "billable": true
+}
+```
+
+</Accordion>
+<Accordion title="INACTIVE" description="No active affiliation found">
+
+```json
+{
+  "status": "OK",
+  "type": "INACTIVE",
+  "message": "No active affiliation found",
+  "data": {
+    "nss": "24058712340",
+    "personalInfo": {
+      "curp": "CESD870217HSRRLN09",
+      "fullName": "DANIEL CERVANTES SALAZAR",
+      "givenNames": "DANIEL",
+      "firstSurname": "CERVANTES",
+      "secondSurname": "SALAZAR",
+      "gender": "H",
+      "dateOfBirth": "1987-02-17",
+      "birthState": "SONORA"
+    },
+    "affiliation": {
+      "beneficiaryType": null,
+      "affiliationStatus": "INACTIVO",
+      "imssStatus": "BAJA",
+      "employmentStatus": "NOT_EMPLOYED",
+      "statusStartDate": "2026-09-02",
+      "medicalServiceRights": false
+    },
+    "employmentInformation": [
+      {
+        "employerRegistration": "Z3456789",
+        "modality": "10",
+        "employerName": "PROCESADORA EJEMPLO SA DE CV"
+      }
+    ],
+    "clinic": {
+      "code": null,
+      "type": null,
+      "name": null,
+      "office": null,
+      "shift": null,
+      "medicalAddendum": null,
+      "imssDelegation": null
+    },
+    "beneficiaries": [],
+    "reportDetails": {
+      "source": "IMSS",
+      "documentType": "CONSTANCIA DE VIGENCIA DE DERECHOS",
+      "folio": "17970000000001780000005",
+      "issueDate": "2026-12-17"
+    },
+    "files": [
+      {
+        "kind": "document",
+        "contentType": "application/pdf",
+        "sizeBytes": 133330,
+        "content": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoK..."
+      }
+    ]
+  },
+  "transactionId": "c6e567a2-f412-5ddd-bc07-21b5120d8895",
+  "processedAt": "2026-12-18T10:04:00-06:00",
+  "billable": true
+}
+```
+
+</Accordion>
+<Accordion title="PERSON_WITHOUT_NSS" description="Person has no NSS assigned">
+
+```json
+{
+  "status": "OK",
+  "type": "PERSON_WITHOUT_NSS",
+  "message": "Person has no NSS assigned",
+  "data": null,
+  "transactionId": "9fa1131a-dca1-5c27-8d20-10aee54f6539",
+  "processedAt": "2026-12-18T10:04:00-06:00",
+  "billable": true
+}
+```
+
+</Accordion>
+<Accordion title="MISMATCH_CURP_NSS" description="CURP and NSS do not match">
+
+```json
+{
+  "status": "OK",
+  "type": "MISMATCH_CURP_NSS",
+  "message": "CURP and NSS do not match",
+  "data": null,
+  "transactionId": "3145afe3-0ff1-55d9-b25c-e892e9821ff6",
+  "processedAt": "2026-12-18T10:04:00-06:00",
+  "billable": true
+}
+```
+
+</Accordion>
+<Accordion title="IMSS_INCONSISTENT_DATA" description="CURP exists but associated data is inconsistent at IMSS">
+
+```json
+{
+  "status": "OK",
+  "type": "IMSS_INCONSISTENT_DATA",
+  "message": "CURP exists but associated data is inconsistent at IMSS",
+  "data": null,
+  "transactionId": "591d0838-e6a8-5763-9bc8-7f9f0942b2e8",
+  "processedAt": "2026-12-18T10:04:00-06:00",
+  "billable": true
+}
+```
+
+</Accordion>
+<Accordion title="IMSS_OPERATION_LIMIT" description="IMSS daily limit reached">
+
+```json
+{
+  "status": "OK",
+  "type": "IMSS_OPERATION_LIMIT",
+  "message": "IMSS daily limit reached",
+  "data": null,
+  "transactionId": "4a381a43-41cb-5a00-8889-95e09cf40164",
+  "processedAt": "2026-12-18T10:04:00-06:00",
+  "billable": true
+}
+```
+
+</Accordion>
+<Accordion title="SERVICE_UNAVAILABLE" description="IMSS service is currently unavailable">
+
+```json
+{
+  "status": "ERROR",
+  "type": "SERVICE_UNAVAILABLE",
+  "message": "IMSS service is currently unavailable",
+  "data": null,
+  "transactionId": "d13baf29-614f-54b2-8c38-c6dafb10ab4f",
+  "processedAt": "2026-12-18T10:04:00-06:00",
+  "billable": false
+}
+```
+
+</Accordion>
+<Accordion title="INTERNAL_ERROR" description="Unexpected internal error">
+
+```json
+{
+  "status": "ERROR",
+  "type": "INTERNAL_ERROR",
+  "message": "Unexpected internal error",
+  "data": null,
+  "transactionId": "3f3727cd-f210-57c6-b71f-3f72f32b211d",
+  "processedAt": "2026-12-18T10:04:00-06:00",
+  "billable": false
+}
+```
+
+</Accordion>
+</AccordionGroup>
 
 ## Contribution Weeks fallback
 
