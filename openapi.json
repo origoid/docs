@@ -2025,7 +2025,7 @@
           "Social Security"
         ],
         "summary": "Get NSS (Async)",
-        "description": "**Credits:** 2 per resolved request — charged when the result resolves; the `ACCEPTED` acknowledgement is free.\n\nAsynchronous version of **Get NSS**: retrieves a worker's NSS (Número de Seguridad Social) from IMSS based on CURP and delivers the result to your webhook instead of keeping the HTTP request open.\n\n**Immediate response:** `ACCEPTED` with the `transactionId`, or `INVALID_REQUEST` if the request is not valid.\n\n**Result:** delivered to your webhook with the same result types as **Get NSS** (except `INVALID_REQUEST`, which is returned immediately). Every result type, with its example, is in the [Webhooks guide](../../webhooks#get-nss-async).",
+        "description": "**Credits:** 2 per resolved request — charged when the result resolves; the `ACCEPTED` acknowledgement is free. `includePdf` adds no extra credits.\n\nAsynchronous version of **Get NSS**: retrieves a worker's NSS (Número de Seguridad Social) from IMSS based on CURP and delivers the result to your webhook instead of keeping the HTTP request open.\n\nSet `includePdf: true` to also receive the official IMSS document as a PDF in `data.files[]`.\n\n**Immediate response:** `ACCEPTED` with the `transactionId`, or `INVALID_REQUEST` if the request is not valid.\n\n**Result:** delivered to your webhook with the same result types as **Get NSS** (except `INVALID_REQUEST`, which is returned immediately). Every result type, with its example, is in the [Webhooks guide](../../webhooks#get-nss-async).",
         "requestBody": {
           "required": true,
           "content": {
@@ -2041,6 +2041,11 @@
                     "type": "string",
                     "description": "18-character CURP.",
                     "example": "ALMR900805HDFRZA09"
+                  },
+                  "includePdf": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Also return the official IMSS document as a PDF in `data.files[]`. No extra credits."
                   },
                   "webhook": {
                     "type": "object",

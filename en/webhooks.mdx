@@ -107,6 +107,8 @@ Each asynchronous endpoint delivers one of the following results to your webhook
 
 Same result types as [Get NSS](/en/api-reference/social-security/get-nss), except `INVALID_REQUEST`, which is returned immediately when you create the request.
 
+`personalInfo`, `reportDetails` and `files[]` are only included with `includePdf: true` (the PDF content is shortened in the example). Name fields are `null` when they cannot be read from the document, and `issueDate` is always `null`. `CURP_NOT_FOUND` only happens without `includePdf`; with the PDF, that CURP returns `SERVICE_UNAVAILABLE` at no charge.
+
 <AccordionGroup>
 <Accordion title="SUCCESS" description="NSS found">
 
@@ -120,6 +122,43 @@ Same result types as [Get NSS](/en/api-reference/social-security/get-nss), excep
   },
   "transactionId": "39b972d3-20a8-539a-acfb-70657588df9b",
   "processedAt": "2026-03-15T19:23:00-06:00",
+  "billable": true
+}
+```
+
+</Accordion>
+<Accordion title="SUCCESS (includePdf: true)" description="NSS found — with the official PDF in data.files[]">
+
+```json
+{
+  "status": "OK",
+  "type": "SUCCESS",
+  "message": "NSS found",
+  "data": {
+    "nss": "45028712309",
+    "personalInfo": {
+      "curp": "RATL850312HDFMRS07",
+      "fullName": "LUIS ALBERTO RAMIREZ TORRES",
+      "givenNames": "LUIS ALBERTO",
+      "firstSurname": "RAMIREZ",
+      "secondSurname": "TORRES"
+    },
+    "reportDetails": {
+      "source": "IMSS",
+      "documentType": "COMPROBANTE DE LOCALIZACIÓN DE NSS",
+      "issueDate": null
+    },
+    "files": [
+      {
+        "kind": "document",
+        "contentType": "application/pdf",
+        "sizeBytes": 70053,
+        "content": "JVBERi0xLjQKJeLjz9MKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoK..."
+      }
+    ]
+  },
+  "transactionId": "f07275d9-9ccd-5b46-b90e-997c0f9dae9d",
+  "processedAt": "2026-12-23T10:46:43-06:00",
   "billable": true
 }
 ```
