@@ -107,7 +107,7 @@ Cada endpoint asíncrono entrega a tu webhook uno de los siguientes resultados. 
 
 Mismos tipos de resultado que [Get NSS](/es/api-reference/social-security/get-nss), excepto `INVALID_REQUEST`, que se responde de inmediato al crear la petición.
 
-`personalInfo`, `reportDetails` y `files[]` solo se incluyen con `includePdf: true` (el contenido del PDF está recortado en el ejemplo). Los campos de nombre vienen en `null` cuando no se pueden leer del documento, y `issueDate` siempre viene en `null`. `CURP_NOT_FOUND` solo ocurre sin `includePdf`; con PDF, esa CURP devuelve `SERVICE_UNAVAILABLE` sin cobro.
+`personalInfo`, `reportDetails` y `files[]` solo se incluyen con `includePdf: true` (el contenido del PDF está recortado en el ejemplo). Los campos de nombre e `issueDate` vienen en `null` cuando no se pueden leer del documento. `CURP_NOT_FOUND` solo ocurre sin `includePdf`; con PDF, esa CURP devuelve `SERVICE_UNAVAILABLE` sin cobro.
 
 <AccordionGroup>
 <Accordion title="SUCCESS" description="NSS found">
@@ -146,7 +146,7 @@ Mismos tipos de resultado que [Get NSS](/es/api-reference/social-security/get-ns
     "reportDetails": {
       "source": "IMSS",
       "documentType": "COMPROBANTE DE LOCALIZACIÓN DE NSS",
-      "issueDate": null
+      "issueDate": "2026-12-23"
     },
     "files": [
       {
